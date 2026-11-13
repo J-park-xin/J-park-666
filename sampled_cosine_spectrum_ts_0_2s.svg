@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" font-family="'PingFang SC','Microsoft YaHei',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+  <rect x="0" y="0" width="720" height="360" fill="#F7F7F8"/>
+  <text x="20" y="32" font-size="16" font-weight="600" fill="#171717">已抽样信号频谱（Ts = 0.2 s）</text>
+  <text x="20" y="52" font-size="12" fill="#52525B">fs = 5 Hz，谱线以 5 Hz 为周期重复；幅值按 fs 缩放后的相对值</text>
+
+  <g transform="translate(0,56)">
+    <defs>
+      <marker id="impA" viewBox="0 0 8 8" refX="4" refY="1" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M4 1 L7 7 L1 7 Z" fill="#3C2ECA"/>
+      </marker>
+      <marker id="impB" viewBox="0 0 8 8" refX="4" refY="1" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M4 1 L7 7 L1 7 Z" fill="#A9AEFF"/>
+      </marker>
+      <marker id="yArr" viewBox="0 0 8 8" refX="4" refY="1" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M4 1 L7 7 L1 7 Z" fill="#52525B"/>
+      </marker>
+    </defs>
+
+    <path d="M68 118 L676 118" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+    <path d="M68 173 L676 173" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+    <path d="M227.2 118 L227.2 228" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+    <path d="M516.7 118 L516.7 228" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+    <path d="M82.5 118 L82.5 228" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+    <path d="M661.5 118 L661.5 228" stroke="rgba(23,23,23,0.12)" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+
+    <path d="M68 228 L68 112" stroke="#52525B" stroke-width="1.2" fill="none" marker-end="url(#yArr)"/>
+    <text x="78" y="100" font-size="12" fill="#52525B">|Xs(f)|</text>
+    <text x="62" y="122" font-size="12" fill="#52525B" text-anchor="end">5</text>
+    <text x="62" y="177" font-size="12" fill="#52525B" text-anchor="end">2.5</text>
+
+    <path d="M111.5 228 L111.5 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M140.4 228 L140.4 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M169.4 228 L169.4 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M198.3 228 L198.3 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M256.2 228 L256.2 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M285.2 228 L285.2 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M314.1 228 L314.1 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M343.0 228 L343.0 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+
+    <path d="M401.0 228 L401.0 173" stroke="#3C2ECA" stroke-width="1.6" fill="none" marker-end="url(#impA)"/>
+    <path d="M429.9 228 L429.9 118" stroke="#3C2ECA" stroke-width="1.6" fill="none" marker-end="url(#impA)"/>
+
+    <path d="M458.8 228 L458.8 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M487.8 228 L487.8 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M545.7 228 L545.7 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M574.7 228 L574.7 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M603.6 228 L603.6 118" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+    <path d="M632.5 228 L632.5 173" stroke="#A9AEFF" stroke-width="1.6" fill="none" marker-end="url(#impB)"/>
+
+    <path d="M68 228 L676 228" stroke="#52525B" stroke-width="1.2" fill="none"/>
+
+    <path d="M82.5 228 L82.5 232 M111.5 228 L111.5 232 M140.4 228 L140.4 232 M169.4 228 L169.4 232 M198.3 228 L198.3 232 M227.2 228 L227.2 232 M256.2 228 L256.2 232 M285.2 228 L285.2 232 M314.1 228 L314.1 232 M343.0 228 L343.0 232 M372.0 228 L372.0 232 M401.0 228 L401.0 232 M429.9 228 L429.9 232 M458.8 228 L458.8 232 M487.8 228 L487.8 232 M516.7 228 L516.7 232 M545.7 228 L545.7 232 M574.7 228 L574.7 232 M603.6 228 L603.6 232 M632.5 228 L632.5 232 M661.5 228 L661.5 232" stroke="#52525B" stroke-width="1" fill="none"/>
+
+    <g font-size="12" fill="#52525B" text-anchor="middle">
+      <text x="82.5" y="252">-10</text>
+      <text x="111.5" y="252">-9</text>
+      <text x="140.4" y="252">-8</text>
+      <text x="169.4" y="252">-7</text>
+      <text x="198.3" y="252">-6</text>
+      <text x="227.2" y="252">-5</text>
+      <text x="256.2" y="252">-4</text>
+      <text x="285.2" y="252">-3</text>
+      <text x="314.1" y="252">-2</text>
+      <text x="343.0" y="252">-1</text>
+      <text x="372.0" y="252">0</text>
+      <text x="401.0" y="252">1</text>
+      <text x="429.9" y="252">2</text>
+      <text x="458.8" y="252">3</text>
+      <text x="487.8" y="252">4</text>
+      <text x="516.7" y="252">5</text>
+      <text x="545.7" y="252">6</text>
+      <text x="574.7" y="252">7</text>
+      <text x="603.6" y="252">8</text>
+      <text x="632.5" y="252">9</text>
+      <text x="661.5" y="252">10</text>
+    </g>
+
+    <text x="676" y="278" font-size="12" fill="#52525B" text-anchor="end">f / Hz</text>
+  </g>
+
+  <rect x="20" y="341" width="4" height="12" fill="#3C2ECA"/>
+  <text x="32" y="352" font-size="12" fill="#52525B">基带谱线（k = 0）</text>
+  <rect x="190" y="341" width="4" height="12" fill="#A9AEFF"/>
+  <text x="202" y="352" font-size="12" fill="#52525B">延拓谱线（k ≠ 0）</text>
+</svg>
