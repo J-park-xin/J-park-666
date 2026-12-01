@@ -32,3 +32,37 @@
 - 新建本开发日志，作为后续周期维护的体检记录。
 - 同步 `README.md`：补全书架 / 小说 / 漫画 / 在线书库 / 搜索 / 朗读 / 阅读设置等已上线功能，修正工程结构与技术栈描述（补充 Jsoup、Coil），移除与实际提交数不符的「4 次提交」说明。
 - 未改动业务代码、依赖与数据库结构。
+
+## 第 2 次 · 2026-12-01
+
+### 构建结果
+
+- 命令：`.\gradlew.bat :app:assembleDebug --console=plain`
+- 结果：**构建成功**（BUILD SUCCESSFUL，首次 39 个任务全部 up-to-date；清理无用 import 后重编 5 个任务执行，耗时 31s）
+- warning：0 条
+
+### 内容源可用性
+
+| 源 | 状态码 | 响应大小 | 备注 |
+| --- | --- | --- | --- |
+| `raw.githubusercontent.com/weiyinfu/SiDaMingZhu/master/src/红楼梦.txt` | 200 | 2,588,050 B（约 2.5 MB） | HEAD 探测通过，大小与上次一致；本机完整下载超过 120s 超时，判定为网络较慢而非源失效 |
+| `https://xkcd.in/?lg=cn` | 200 | 10,423 B | XKCD 中文漫画目录页，可正常解析 |
+| `https://xkcd.com/info.0.json` | 200 | 331 B | 最新一期为 #3331《Home Advice》，接口正常 |
+
+三个源全部可用，无需切换备用地址。
+
+### 代码规模
+
+- `app/` 下 Kotlin 文件：**59** 个
+- Kotlin 代码总行数：**8,880** 行
+- Compose 页面（`*Screen.kt`）：**11** 个
+  - 订阅、文章列表、文章详情、收藏、搜索
+  - 书架、小说阅读、漫画阅读、在线书库、设置、本地创作
+
+### 本次改动
+
+- 清理无用 import（共 11 处，不涉及逻辑）：
+  - `ArticleDetailScreen.kt`：`Arrangement`、`Row`、`heightIn`、`size`、`FilterChip`、`ModalBottomSheet`、`rememberModalBottomSheetState`、`FontWeight`、`ReadingSettingsSheet`、`ReadingTheme`
+  - `FeedListScreen.kt`：`FeedEntity`
+- 同步 `README.md`：内置精选订阅源的分类改为代码中的实际名称（科技资讯 / 数字生活 / 技术开发 / 新闻时讯 / 科学文化）。
+- 未改动业务逻辑、依赖与数据库结构。

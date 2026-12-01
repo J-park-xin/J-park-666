@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.rssreader.data.local.FeedEntity
 import com.example.rssreader.data.local.FeedWithUnread
 import com.example.rssreader.data.local.LocalPublishing
 import com.example.rssreader.data.preset.PresetFeed
