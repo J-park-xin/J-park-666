@@ -97,3 +97,36 @@
 
 - 无代码变更，仅做体检；复查全量 import 未发现新的无用项，`README.md` 功能与统计描述与实际一致，无需同步。
 - 未改动业务逻辑、依赖与数据库结构。
+
+## 第 4 次 · 2026-12-07
+
+### 构建结果
+
+- 命令：`.\gradlew.bat :app:assembleDebug --console=plain`
+- 结果：**构建成功**（BUILD SUCCESSFUL，39 个任务中 1 个执行、38 个 up-to-date，耗时 10s）
+- warning：0 条
+
+### 内容源可用性
+
+| 源 | 状态码 | 响应大小 | 备注 |
+| --- | --- | --- | --- |
+| `raw.githubusercontent.com/weiyinfu/SiDaMingZhu/master/src/红楼梦.txt` | 200 | 2,588,050 B（约 2.5 MB） | 完整下载通过，大小与历次记录一致 |
+| `https://xkcd.in/?lg=cn` | 200 | 10,204 B | XKCD 中文漫画目录页，可正常解析 |
+| `https://xkcd.com/info.0.json` | 200 | 464 B | XKCD 官方接口，用于获取最新期号 |
+
+三个源全部可用，无需切换备用地址。
+
+### 代码规模
+
+- `app/` 下 Kotlin 文件：**59** 个
+- Kotlin 代码总行数：**8,869** 行
+- Compose 页面（`*Screen.kt`）：**11** 个
+  - 订阅、文章列表、文章详情、收藏、搜索
+  - 书架、小说阅读、漫画阅读、在线书库、设置、本地创作
+
+### 本次改动
+
+- 无代码变更，仅做体检。
+- 复查全量 import：仅命中 `runtime.getValue` / `runtime.setValue`，属 `by` 委托必需项，不算无用导入。
+- 核对 `README.md`：内置精选订阅源 21 个、Gradle 8.14.3、compileSdk 36 / minSdk 24 / JVM 17 均与实际一致，无需修改。
+- 未改动业务逻辑、依赖与数据库结构。
