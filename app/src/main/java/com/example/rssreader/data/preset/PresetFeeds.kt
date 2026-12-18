@@ -3,20 +3,22 @@ package com.example.rssreader.data.preset
 /**
  * 一条内置的精选读物（订阅源）配置。
  *
- * 这里的地址都经过实际请求验证：返回标准 RSS 2.0 文档，可直接被 RssApi 解析。
+ * 这里的地址都经过实际请求验证：返回标准 RSS 2.0 或 Atom 文档，可直接被 RssApi 解析。
  */
 data class PresetFeed(
     val title: String,
     val url: String,
     val category: String,
     val description: String,
+    /** 是否为默认订阅源：首次启动时自动加入订阅列表，无需用户手动添加 */
+    val isDefault: Boolean = false,
 )
 
 /**
  * 内置精选读物清单。
  *
- * 说明：本应用目前只解析 RSS 2.0（<rss><channel><item>），
- * 因此这里不收录 Atom（<feed><entry>）形式的源，避免添加后解析失败。
+ * 说明：RssApi 支持 RSS 2.0（<rss><channel><item>）与 Atom 1.0（<feed><entry>）两种文档，
+ * 因此这里可以同时收录两种格式的源。
  */
 object PresetFeeds {
 
@@ -77,6 +79,7 @@ object PresetFeeds {
             url = "https://sspai.com/feed",
             category = CATEGORY_LIFE,
             description = "高效工作与数字生活指南",
+            isDefault = true, // 默认订阅源：首次启动自动加入
         ),
         PresetFeed(
             title = "小众软件",
@@ -98,6 +101,25 @@ object PresetFeeds {
         ),
 
         // ---------- 技术开发 ----------
+        // 阮一峰的博客只提供 Atom 1.0 源，需要 RssApi 的 Atom 解析分支配合
+        PresetFeed(
+            title = "阮一峰的网络日志",
+            url = "https://www.ruanyifeng.com/blog/atom.xml",
+            category = CATEGORY_DEV,
+            description = "科技爱好者周刊与技术随笔（Atom 源）",
+            isDefault = true, // 默认订阅源：首次启动自动加入
+        ),
+        // GitHub Trending 没有官方 RSS。这里使用第三方镜像 mshibanami/GitHubTrendingRSS
+        // （仓库：https://github.com/mshibanami/GitHubTrendingRSS），
+        // 由 GitHub Actions 每日生成 RSS 2.0，镜像地址为：
+        // https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml
+        PresetFeed(
+            title = "GitHub Trending",
+            url = "https://mshibanami.github.io/GitHubTrendingRSS/daily/all.xml",
+            category = CATEGORY_DEV,
+            description = "GitHub 每日趋势仓库（第三方镜像源）",
+            isDefault = true, // 默认订阅源：首次启动自动加入
+        ),
         PresetFeed(
             title = "InfoQ 中文",
             url = "https://www.infoq.cn/feed",
@@ -166,4 +188,7 @@ object PresetFeeds {
 
     /** 按分类分组，Map 保持声明顺序，首项即分组展示顺序 */
     val grouped: Map<String, List<PresetFeed>> = all.groupBy { it.category }
+
+    /** 默认订阅源：首次启动时由 Repository 自动播种 */
+    val defaults: List<PresetFeed> = all.filter { it.isDefault }
 }

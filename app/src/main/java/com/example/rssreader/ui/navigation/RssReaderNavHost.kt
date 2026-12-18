@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -33,12 +34,14 @@ import com.example.rssreader.ui.books.NovelReaderScreen
 import com.example.rssreader.ui.books.OnlineLibraryScreen
 import com.example.rssreader.ui.books.SettingsScreen
 import com.example.rssreader.ui.compose.ComposerScreen
+import com.example.rssreader.ui.discover.DiscoverScreen
 import com.example.rssreader.ui.favorites.FavoritesScreen
 import com.example.rssreader.ui.feeds.FeedListScreen
 import com.example.rssreader.ui.search.SearchScreen
 
 private object Routes {
     const val FEEDS = "feeds"
+    const val DISCOVER = "discover"
     const val BOOKS = "books"
     const val SETTINGS = "settings"
     const val ARTICLE_LIST = "articles/{feedId}"
@@ -72,6 +75,7 @@ private data class TopLevelDestination(
 
 private val topLevelDestinations = listOf(
     TopLevelDestination(Routes.FEEDS, "阅读", Icons.Filled.Home),
+    TopLevelDestination(Routes.DISCOVER, "发现", Icons.Filled.Star),
     TopLevelDestination(Routes.BOOKS, "书架", Icons.AutoMirrored.Filled.List),
     TopLevelDestination(Routes.SETTINGS, "设置", Icons.Filled.Settings),
 )
@@ -79,8 +83,9 @@ private val topLevelDestinations = listOf(
 /**
  * 单 Activity + Navigation Compose 的页面结构：
  *
- * 底部三栏：阅读 / 书架 / 设置
+ * 底部四栏：阅读 / 发现 / 书架 / 设置
  * 阅读 ──► 文章列表 ──► 详情、收藏、搜索、创作
+ * 发现 ──► 内置读物集中订阅，无需手动输入 RSS 地址
  */
 @Composable
 fun RssReaderNavHost(
@@ -145,7 +150,18 @@ fun RssReaderNavHost(
                     onArticleClick = { articleId ->
                         navController.navigate(Routes.articleDetail(articleId))
                     },
+                    onDiscoverClick = {
+                        navController.navigate(Routes.DISCOVER) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                 )
+            }
+
+            composable(Routes.DISCOVER) {
+                DiscoverScreen(repository = repository)
             }
 
             composable(Routes.BOOKS) {

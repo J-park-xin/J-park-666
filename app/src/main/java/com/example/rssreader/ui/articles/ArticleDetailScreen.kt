@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,10 +63,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.rssreader.data.repository.RssRepository
+import com.example.rssreader.util.ArticleBlock
+import com.example.rssreader.util.ArticleContent
 import com.example.rssreader.util.ReadingPrefs
 import com.example.rssreader.util.TtsSpeaker
 import com.example.rssreader.util.formatPublishDate
-import com.example.rssreader.util.htmlToReadableText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -186,7 +188,11 @@ fun ArticleDetailScreen(
                                 if (isSpeaking) {
                                     speaker.stop()
                                 } else {
-                                    val text = article?.let { readableText(it.content, it.summary) }
+                                    val text = article?.let {
+                                        ArticleContent.plainText(
+                                            ArticleContent.parse(it.content, it.summary, it.link),
+                                        )
+                                    }
                                     if (text.isNullOrBlank()) {
                                         Toast.makeText(context, "没有可朗读的正文", Toast.LENGTH_SHORT).show()
                                     } else if (!speaker.speak(text)) {
@@ -278,18 +284,26 @@ fun ArticleDetailScreen(
                 HorizontalDivider(color = textColor.copy(alpha = 0.12f))
                 Spacer(Modifier.height(16.dp))
 
-                // 封面图（正文第一张）
-                current.coverUrl?.takeIf { it.isNotBlank() }?.let { cover ->
-                    AsyncImage(
-                        model = cover,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                    )
-                    Spacer(Modifier.height(16.dp))
+                // 正文按「文字 / 图片」顺序渲染，配图保留在原文中的位置
+                val blocks = remember(current.content, current.summary, current.link) {
+                    ArticleContent.parse(current.content, current.summary, current.link)
+                }
+                val hasInlineImage = blocks.any { it is ArticleBlock.Image }
+
+                // 正文里没有配图时，用列表封面补一张，避免整页纯文字
+                if (!hasInlineImage) {
+                    current.coverUrl?.takeIf { it.isNotBlank() }?.let { cover ->
+                        AsyncImage(
+                            model = cover,
+                            contentDescription = null,
+                            contentScale = ContentScale.FillWidth,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 80.dp, max = 420.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                        )
+                        Spacer(Modifier.height(16.dp))
+                    }
                 }
 
                 if (isLoadingFullText) {
@@ -303,35 +317,34 @@ fun ArticleDetailScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                Text(
-                    text = readableText(current.content, current.summary),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = fontSize.sp,
-                        lineHeight = (fontSize * lineSpacing).sp,
-                    ),
-                    color = textColor,
-                )
+                blocks.forEach { block ->
+                    when (block) {
+                        is ArticleBlock.Text -> {
+                            Text(
+                                text = block.text,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = fontSize.sp,
+                                    lineHeight = (fontSize * lineSpacing).sp,
+                                ),
+                                color = textColor,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                        }
 
-                // 正文其余配图（封面已在上方展示，最多再展示 4 张，避免长图撑爆页面）
-                val extraImages = remember(current.imageUrls, current.coverUrl) {
-                    current.imageUrls.split("\n")
-                        .map { it.trim() }
-                        .filter { it.startsWith("http") && it != current.coverUrl }
-                        .take(4)
-                }
-                if (extraImages.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                    extraImages.forEach { url ->
-                        AsyncImage(
-                            model = url,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                                .padding(vertical = 4.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                        )
+                        is ArticleBlock.Image -> {
+                            // 用 Fit 而不是裁剪，保证长图、截图能完整显示
+                            AsyncImage(
+                                model = block.url,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 80.dp, max = 480.dp)
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
                 Spacer(Modifier.height(28.dp))
@@ -365,10 +378,6 @@ fun ArticleDetailScreen(
         }
     }
 }
-
-/** 详情页正文：HTML 转可读纯文本，空内容回退到摘要 */
-private fun readableText(content: String, summary: String): String =
-    content.htmlToReadableText().ifBlank { summary }
 
 private fun shareArticle(context: Context, title: String, link: String) {
     val body = buildString {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,9 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.rssreader.data.local.FeedWithUnread
 import com.example.rssreader.data.local.LocalPublishing
-import com.example.rssreader.data.preset.PresetFeed
 import com.example.rssreader.data.preset.PresetFeeds
 import com.example.rssreader.data.repository.RssRepository
+import com.example.rssreader.ui.components.ReadingAchievementCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,6 +70,7 @@ fun FeedListScreen(
     onCreateArticle: () -> Unit,
     onSearchClick: () -> Unit,
     onArticleClick: (Long) -> Unit,
+    onDiscoverClick: () -> Unit,
 ) {
     val viewModel: FeedListViewModel = viewModel(factory = FeedListViewModel.factory(repository))
     val feeds by viewModel.feeds.collectAsStateWithLifecycle()
@@ -81,10 +79,9 @@ fun FeedListScreen(
     val addState by viewModel.addState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val subscribingUrl by viewModel.subscribingUrl.collectAsStateWithLifecycle()
+    val readingProgress by viewModel.readingProgress.collectAsStateWithLifecycle()
 
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    var showPresets by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // 一次性消息：展示后立即消费，避免旋转屏幕后重复弹出
@@ -113,8 +110,8 @@ fun FeedListScreen(
                     IconButton(onClick = onCreateArticle) {
                         Icon(Icons.Filled.Create, contentDescription = "写文章")
                     }
-                    IconButton(onClick = { showPresets = true }) {
-                        Icon(Icons.Filled.Star, contentDescription = "精选读物")
+                    IconButton(onClick = onDiscoverClick) {
+                        Icon(Icons.Filled.Star, contentDescription = "发现更多读物")
                     }
                     IconButton(onClick = onFavoritesClick) {
                         Icon(Icons.Filled.Favorite, contentDescription = "我的收藏")
@@ -144,6 +141,12 @@ fun FeedListScreen(
                 onRefresh = { viewModel.refreshAll() },
             )
 
+            // 阅读打卡与成就徽章进度
+            ReadingAchievementCard(
+                progress = readingProgress,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+            )
+
             AllArticlesCard(
                 totalUnread = feeds.sumOf { it.unreadCount },
                 onClick = onAllArticlesClick,
@@ -152,7 +155,7 @@ fun FeedListScreen(
             if (feeds.isEmpty()) {
                 EmptyFeeds(
                     modifier = Modifier.weight(1f),
-                    onBrowsePresets = { showPresets = true },
+                    onBrowsePresets = onDiscoverClick,
                     onCompose = onCreateArticle,
                 )
             } else {
@@ -183,19 +186,6 @@ fun FeedListScreen(
                 viewModel.resetAddState()
             },
         )
-    }
-
-    if (showPresets) {
-        ModalBottomSheet(
-            onDismissRequest = { showPresets = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            PresetFeedSheet(
-                subscribedUrls = feeds.map { it.feed.url }.toSet(),
-                subscribingUrl = subscribingUrl,
-                onSubscribe = { viewModel.subscribePreset(it) },
-            )
-        }
     }
 }
 
@@ -458,7 +448,7 @@ private fun AddFeedDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "当前支持 RSS 2.0，添加成功后会自动拉取最新文章。",
+                    text = "当前支持 RSS 2.0 / Atom，添加成功后会自动拉取最新文章。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -478,107 +468,4 @@ private fun AddFeedDialog(
             }
         },
     )
-}
-
-/** 精选读物弹层：按分类列出内置订阅源，点击即可加入订阅 */
-@Composable
-private fun PresetFeedSheet(
-    subscribedUrls: Set<String>,
-    subscribingUrl: String?,
-    onSubscribe: (PresetFeed) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 560.dp),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Column {
-                Text(
-                    text = "精选读物",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "均为公开 RSS 2.0 源，点击右侧按钮即可订阅",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        PresetFeeds.grouped.forEach { (category, presets) ->
-            item(key = "category-$category") {
-                Text(
-                    text = category,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            items(presets, key = { it.url }) { preset ->
-                PresetFeedRow(
-                    preset = preset,
-                    subscribed = preset.url in subscribedUrls,
-                    subscribingUrl = subscribingUrl,
-                    onSubscribe = { onSubscribe(preset) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PresetFeedRow(
-    preset: PresetFeed,
-    subscribed: Boolean,
-    subscribingUrl: String?,
-    onSubscribe: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = preset.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = preset.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(Modifier.size(8.dp))
-
-            TextButton(
-                onClick = onSubscribe,
-                enabled = !subscribed && subscribingUrl == null,
-            ) {
-                Text(
-                    when {
-                        subscribed -> "已订阅"
-                        preset.url == subscribingUrl -> "订阅中…"
-                        else -> "订阅"
-                    }
-                )
-            }
-        }
-    }
 }

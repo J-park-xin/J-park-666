@@ -7,15 +7,23 @@ import com.example.rssreader.data.local.FeedDao
 import com.example.rssreader.data.local.FeedEntity
 import com.example.rssreader.data.local.FeedWithUnread
 import com.example.rssreader.data.local.LocalPublishing
+import com.example.rssreader.data.preset.PresetFeeds
 import com.example.rssreader.data.remote.ArticleFetcher
+import com.example.rssreader.data.remote.AtomFeed
+import com.example.rssreader.data.remote.AtomLink
 import com.example.rssreader.data.remote.RssApi
 import com.example.rssreader.data.remote.RssChannel
+import com.example.rssreader.data.remote.RssItem
+import com.example.rssreader.util.AppPrefs
 import com.example.rssreader.util.ArticleExtractor
 import com.example.rssreader.util.ImageExtractor
+import com.example.rssreader.util.ReadingCheckIn
+import com.example.rssreader.util.ReadingStatsStore
 import com.example.rssreader.util.RssDateParser
 import com.example.rssreader.util.htmlToPlainText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -25,6 +33,10 @@ class RssRepository(
     private val feedDao: FeedDao,
     private val articleDao: ArticleDao,
     private val rssApi: RssApi,
+    /** 阅读打卡记录（SharedPreferences），在标记已读时写入 */
+    private val readingStats: ReadingStatsStore,
+    /** 应用级一次性标记，用于默认订阅源只播种一次 */
+    private val appPrefs: AppPrefs,
 ) {
 
     fun observeFeeds(): Flow<List<FeedWithUnread>> = feedDao.observeFeeds()
@@ -94,6 +106,38 @@ class RssRepository(
         }
     }
 
+    /**
+     * 首次启动时播种内置默认订阅源（阮一峰周报 / 少数派 / GitHub Trending）。
+     *
+     * 用 AppPrefs 里的标记保证只执行一次，不会重复插入也不会覆盖用户已有的订阅。
+     * 先把订阅源落库（不依赖网络，列表立刻可见），再尝试拉取文章；
+     * 拉取失败不影响已有数据，用户后续手动刷新即可补齐。
+     */
+    suspend fun ensureDefaultFeeds(): Unit = withContext(Dispatchers.IO) {
+        if (appPrefs.defaultFeedsSeeded) return@withContext
+
+        val inserted = runCatching {
+            PresetFeeds.defaults.forEach { preset ->
+                if (feedDao.findByUrl(preset.url) == null) {
+                    feedDao.insert(
+                        FeedEntity(
+                            title = preset.title,
+                            url = preset.url,
+                            siteUrl = null,
+                            description = preset.description,
+                            lastUpdated = 0L, // 0 表示尚未成功刷新
+                        )
+                    )
+                }
+            }
+        }
+
+        if (inserted.isSuccess) {
+            appPrefs.defaultFeedsSeeded = true
+            runCatching { refreshAll() } // 首次打开就能看到内容；离线时静默失败
+        }
+    }
+
     suspend fun deleteFeed(feedId: Long): Unit = withContext(Dispatchers.IO) {
         val feed = feedDao.getById(feedId)
         if (feed != null && LocalPublishing.isLocal(feed.url)) {
@@ -107,7 +151,12 @@ class RssRepository(
     }
 
     suspend fun markRead(articleId: Long): Unit = withContext(Dispatchers.IO) {
+        val article = articleDao.getById(articleId)
         articleDao.markRead(articleId)
+        // 只有「未读 -> 已读」才算一次阅读打卡，重复打开同一篇不会刷连续天数
+        if (article != null && !article.isRead) {
+            readingStats.recordCheckIn()
+        }
     }
 
     /** 一键全部已读；传 feedId 时只处理该订阅源 */
@@ -120,6 +169,12 @@ class RssRepository(
         articleDao.search(keyword)
 
     fun observeArticleCount(): Flow<Int> = articleDao.observeArticleCount()
+
+    /** 已读文章总数（不含本地创作），与打卡天数一起驱动成就徽章进度 */
+    fun observeReadCount(): Flow<Int> = articleDao.observeReadCount(LocalPublishing.FEED_URL)
+
+    /** 打卡状态（连续天数 / 历史最佳），随标记已读实时更新 */
+    val readingCheckIn: StateFlow<ReadingCheckIn> get() = readingStats.checkIn
 
     fun observeFavoriteCount(): Flow<Int> = articleDao.observeFavoriteCount()
 
@@ -214,7 +269,7 @@ class RssRepository(
 
     /**
      * 抓取文章原文并提取正文，成功后把全文写回数据库缓存。
-     * 返回提取到的正文字符数。
+     * 返回提取到的正文文字数（不含图片标记）。
      */
     suspend fun loadFullText(articleId: Long): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
@@ -222,8 +277,11 @@ class RssRepository(
             require(article.link.startsWith("http")) { "这篇文章没有可访问的原文地址" }
 
             val html = ArticleFetcher.fetch(article.link)
-            val text = ArticleExtractor.extract(html)
-            require(text.isNotBlank()) { "没能从页面提取到正文" }
+            // 传入文章地址，让相对路径与协议相对的图片都能补全为绝对地址
+            val text = ArticleExtractor.extract(html, baseUrl = article.link)
+            require(text.isNotBlank()) {
+                "没能从页面提取到正文，该站点可能限制了抓取，可改用浏览器打开"
+            }
 
             // 原文页通常比 RSS 描述有更多配图，一并更新
             val images = ImageExtractor.extract(html, article.link)
@@ -231,7 +289,8 @@ class RssRepository(
             val imageUrls = if (images.isEmpty()) article.imageUrls else images.joinToString("\n")
 
             articleDao.updateContentAndImages(articleId, text, cover, imageUrls)
-            text.length
+            // 只统计正文文字数，图片标记不计入
+            text.replace(Regex("\\[\\[img:.+?]]"), "").replace(Regex("\\s"), "").length
         }
     }
 
@@ -248,11 +307,61 @@ class RssRepository(
         return newArticles.size
     }
 
+    /**
+     * 拉取并解析订阅源。
+     *
+     * 先用 RSS 2.0 模型解析；根节点不匹配（Atom 的 <feed>）或解析失败时，
+     * 再尝试 Atom 模型。只有两种格式都不认时才算真正失败，
+     * 这样既兼容了 Atom 源，又不会给普通 RSS 源带来额外请求。
+     */
     private suspend fun fetchChannel(url: String): RssChannel {
-        val rss = rssApi.getFeed(url)
-        return rss.channel
-            ?: throw IllegalStateException("解析失败：该地址不是标准的 RSS 2.0 文档")
+        val rssChannel = runCatching { rssApi.getFeed(url).channel }.getOrNull()
+        if (rssChannel != null) return rssChannel
+
+        val atom = runCatching { rssApi.getAtomFeed(url) }.getOrNull()
+            ?: throw IllegalStateException("解析失败：该地址不是受支持的 RSS 2.0 / Atom 文档")
+        return atom.toChannel(url)
     }
+
+    /** Atom 模型 -> 内部统一的 RssChannel，后续落库逻辑与 RSS 完全一致 */
+    private fun AtomFeed.toChannel(feedUrl: String): RssChannel = RssChannel(
+        title = title,
+        link = links.pickHref(),
+        description = subtitle,
+        items = entries.mapNotNull { entry ->
+            // Atom 用 <link href> 表示文章地址，个别源没有 link 时退回用 id
+            val rawHref = entry.links.pickHref()
+                ?: entry.id?.trim()?.takeIf { it.startsWith("http") }
+                ?: return@mapNotNull null
+            val href = upgradeToHttps(feedUrl, rawHref)
+            RssItem(
+                title = entry.title,
+                link = href,
+                guid = entry.id?.trim()?.takeIf { it.isNotBlank() } ?: href,
+                description = entry.summary,
+                // published 缺失时用 updated 兜底
+                pubDate = entry.published ?: entry.updated,
+            )
+        }.toMutableList(),
+    )
+
+    /**
+     * 部分 Atom 源（例如阮一峰博客）的文章链接是 http，
+     * Android 9+ 默认禁止明文流量，会导致详情页抓取全文失败。
+     * 只在与订阅源同域名时把协议升级为 https，不影响其它站点的原始链接。
+     */
+    private fun upgradeToHttps(feedUrl: String, link: String): String {
+        if (!link.startsWith("http://")) return link
+        val feedHost = runCatching { java.net.URI(feedUrl).host }.getOrNull() ?: return link
+        val linkHost = runCatching { java.net.URI(link).host }.getOrNull() ?: return link
+        return if (feedHost == linkHost) "https://" + link.removePrefix("http://") else link
+    }
+
+    /** 多个 Atom <link> 中优先取 rel="alternate"（正文地址），没有 rel 时取第一个有效地址 */
+    private fun List<AtomLink>.pickHref(): String? =
+        firstOrNull { it.rel == null || it.rel == "alternate" }
+            ?.href?.trim()?.takeIf { it.isNotBlank() }
+            ?: firstNotNullOfOrNull { link -> link.href?.trim()?.takeIf { it.isNotBlank() } }
 
     private fun RssChannel.displayTitle(fallback: String): String =
         title?.htmlToPlainText()?.takeIf { it.isNotBlank() } ?: fallback

@@ -95,6 +95,19 @@ interface ArticleDao {
     @Query("SELECT COUNT(*) FROM articles WHERE isFavorite = 1")
     fun observeFavoriteCount(): Flow<Int>
 
+    /**
+     * 已读文章总数，供阅读成就徽章统计。
+     * 排除"我的创作"源（自写文章入库即 isRead = 1，不应算作阅读量）。
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM articles
+        WHERE isRead = 1
+          AND feedId NOT IN (SELECT id FROM feeds WHERE url = :excludedFeedUrl)
+        """
+    )
+    fun observeReadCount(excludedFeedUrl: String): Flow<Int>
+
     /** 随机一篇文章，用于「随机读一篇」 */
     @Query("SELECT * FROM articles ORDER BY RANDOM() LIMIT 1")
     suspend fun getRandomArticle(): ArticleEntity?

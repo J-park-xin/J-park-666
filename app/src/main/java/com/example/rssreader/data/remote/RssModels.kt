@@ -1,5 +1,6 @@
 package com.example.rssreader.data.remote
 
+import org.simpleframework.xml.Attribute
 import org.simpleframework.xml.Element
 import org.simpleframework.xml.ElementList
 import org.simpleframework.xml.Root
@@ -52,4 +53,61 @@ class RssItem(
 
     @field:Element(name = "pubDate", required = false)
     var pubDate: String? = null,
+)
+
+/**
+ * Atom 1.0 的 XML 映射模型。
+ *
+ * 背景：部分中文源（例如阮一峰的周报）只提供 Atom（<feed><entry>），
+ * 根节点与 RSS 2.0 的 <rss> 不同，SimpleXml 无法复用同一个 @Root，
+ * 因此单独建一套模型，由 Repository 统一转换成 RssChannel 后再落库。
+ *
+ * 只映射列表展示需要的字段：标题、链接、时间、摘要。
+ * 正文 content 不映射——摘要通常很短，详情页会自动抓取原文全文。
+ */
+@Root(name = "feed", strict = false)
+class AtomFeed(
+    @field:Element(name = "title", required = false)
+    var title: String? = null,
+
+    @field:Element(name = "subtitle", required = false)
+    var subtitle: String? = null,
+
+    // 根节点下有多个 <link>（alternate / self），取 alternate 作为站点地址
+    @field:ElementList(inline = true, entry = "link", required = false)
+    var links: MutableList<AtomLink> = mutableListOf(),
+
+    @field:ElementList(inline = true, entry = "entry", required = false)
+    var entries: MutableList<AtomEntry> = mutableListOf(),
+)
+
+@Root(name = "entry", strict = false)
+class AtomEntry(
+    @field:Element(name = "title", required = false)
+    var title: String? = null,
+
+    @field:Element(name = "id", required = false)
+    var id: String? = null,
+
+    @field:Element(name = "published", required = false)
+    var published: String? = null,
+
+    @field:Element(name = "updated", required = false)
+    var updated: String? = null,
+
+    @field:Element(name = "summary", required = false)
+    var summary: String? = null,
+
+    @field:ElementList(inline = true, entry = "link", required = false)
+    var links: MutableList<AtomLink> = mutableListOf(),
+)
+
+/** Atom 的链接是空元素 + href 属性，与 RSS 的 <link>文本</link> 不同 */
+@Root(name = "link", strict = false)
+class AtomLink(
+    @field:Attribute(name = "href", required = false)
+    var href: String? = null,
+
+    @field:Attribute(name = "rel", required = false)
+    var rel: String? = null,
 )

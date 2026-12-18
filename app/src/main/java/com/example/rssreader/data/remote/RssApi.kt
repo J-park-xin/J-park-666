@@ -15,6 +15,13 @@ interface RssApi {
 
     @GET
     suspend fun getFeed(@Url url: String): RssFeed
+
+    /**
+     * Atom 源（根节点 <feed>）无法用 RssFeed 反序列化，单独声明一个方法。
+     * 只有在 RSS 解析失败后才会调用，不会给普通 RSS 源增加额外请求。
+     */
+    @GET
+    suspend fun getAtomFeed(@Url url: String): AtomFeed
 }
 
 object RssApiFactory {

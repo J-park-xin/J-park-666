@@ -6,6 +6,8 @@ import com.example.rssreader.data.remote.RssApiFactory
 import com.example.rssreader.data.repository.BookRepository
 import com.example.rssreader.data.repository.OnlineContentRepository
 import com.example.rssreader.data.repository.RssRepository
+import com.example.rssreader.util.AppPrefs
+import com.example.rssreader.util.ReadingStatsStore
 
 /**
  * 极简手动依赖容器：
@@ -19,11 +21,19 @@ class AppContainer(context: Context) {
 
     private val database: AppDatabase by lazy { AppDatabase.getDatabase(appContext) }
 
+    /** 阅读打卡与成就数据：SharedPreferences 持久化，UI 侧订阅其 StateFlow */
+    val readingStats: ReadingStatsStore by lazy { ReadingStatsStore(appContext) }
+
+    /** 应用级一次性标记（默认订阅源是否已播种） */
+    private val appPrefs: AppPrefs by lazy { AppPrefs(appContext) }
+
     val rssRepository: RssRepository by lazy {
         RssRepository(
             feedDao = database.feedDao(),
             articleDao = database.articleDao(),
             rssApi = RssApiFactory.create(),
+            readingStats = readingStats,
+            appPrefs = appPrefs,
         )
     }
 

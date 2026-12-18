@@ -7,12 +7,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.rssreader.data.local.FeedEntity
 import com.example.rssreader.data.local.FeedWithUnread
-import com.example.rssreader.data.preset.PresetFeed
 import com.example.rssreader.data.repository.RssRepository
+import com.example.rssreader.util.ReadingProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,20 @@ class FeedListViewModel(private val repository: RssRepository) : ViewModel() {
     val favoriteCount: StateFlow<Int> = repository.observeFavoriteCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    /**
+     * 阅读成就进度：连续天数来自 SharedPreferences 打卡记录，
+     * 已读文章数来自 Room（isRead = 1 的计数），两者合流后实时刷新首页卡片。
+     */
+    val readingProgress: StateFlow<ReadingProgress> =
+        combine(repository.readingCheckIn, repository.observeReadCount()) { checkIn, readArticles ->
+            ReadingProgress(
+                streakDays = checkIn.streakDays,
+                bestStreakDays = checkIn.bestStreakDays,
+                totalCheckInDays = checkIn.totalCheckInDays,
+                readArticles = readArticles,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingProgress())
+
     private val _addState = MutableStateFlow(AddFeedUiState())
     val addState: StateFlow<AddFeedUiState> = _addState.asStateFlow()
 
@@ -43,10 +58,6 @@ class FeedListViewModel(private val repository: RssRepository) : ViewModel() {
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
-
-    /** 正在订阅的精选读物地址，null 表示没有进行中的订阅 */
-    private val _subscribingUrl = MutableStateFlow<String?>(null)
-    val subscribingUrl: StateFlow<String?> = _subscribingUrl.asStateFlow()
 
     /** 调用 Repository 的挂起函数，协程结束后回到主线程更新 UI */
     fun addFeed(url: String) {
@@ -68,20 +79,6 @@ class FeedListViewModel(private val repository: RssRepository) : ViewModel() {
 
     fun resetAddState() {
         _addState.value = AddFeedUiState()
-    }
-
-    /** 一键订阅内置精选读物，复用 addFeed 的查重与落库逻辑 */
-    fun subscribePreset(preset: PresetFeed) {
-        if (_subscribingUrl.value != null) return
-        viewModelScope.launch {
-            _subscribingUrl.value = preset.url
-            repository.addFeed(preset.url)
-                .onSuccess { _message.value = "已订阅「${preset.title}」" }
-                .onFailure { error ->
-                    _message.value = "订阅「${preset.title}」失败：${error.message ?: "请检查网络"}"
-                }
-            _subscribingUrl.value = null
-        }
     }
 
     fun refreshAll() {

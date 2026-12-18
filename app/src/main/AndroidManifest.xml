@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 访问 RSS 源需要网络权限 -->
+    <!-- 访问 RSS 源需要网络权限；部分中文源（含文章正文页）只提供 http 地址，
+         Android 9+ 默认禁止明文流量，这里放开，否则这些源的文章只能看到摘要 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -9,7 +10,8 @@
         android:allowBackup="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"
